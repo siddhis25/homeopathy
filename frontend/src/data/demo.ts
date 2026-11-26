@@ -89,6 +89,8 @@ export function buildDemoData(now = new Date()): DemoData {
       const daysAgo = i < 6 && v === 0 ? 0 : Math.floor(rand() * 56) + 1;
       const date = addDays(now, -daysAgo);
       date.setHours(9 + Math.floor(rand() * 8), rand() > 0.5 ? 30 : 0, 0, 0);
+      // Today's visits must already have happened.
+      if (date > now) date.setTime(now.getTime() - (i + 1) * 25 * 60_000);
       const c = pick(COMPLAINTS);
       const disease = DISEASES.find((d) => d.id === c.diseaseId)!;
       const symptomIds = disease.keySymptomIds.slice(0, 2 + Math.floor(rand() * 2));
