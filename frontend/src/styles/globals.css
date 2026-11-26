@@ -1,0 +1,193 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * HomeoGuide design tokens (HSL channels, consumed by tailwind.config.ts).
+ *
+ * Brand palette
+ *   Primary  Emerald  #16A34A  — accents, focus, charts, icons
+ *   Primary  (solid)  #15803D  — solid button fill so white label text meets WCAG AA (5.0:1)
+ *   Secondary Blue    #2563EB
+ *   Background        #F8FAFC   Surface #FFFFFF   Border #E2E8F0
+ *   Text              #0F172A / #475569
+ *   Success #22C55E   Warning #F59E0B   Error #DC2626
+ */
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222.2 47.4% 11.2%;
+    --surface: 0 0% 100%;
+    --surface-muted: 210 40% 96.1%;
+    --surface-raised: 0 0% 100%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 86%;
+    --ring: 142.1 76.2% 36.3%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 34.7%;
+    --subtle-foreground: 215.4 16.3% 46.9%;
+
+    --primary: 142.4 71.8% 29.2%;
+    --primary-foreground: 0 0% 100%;
+    --primary-soft: 141 84% 95%;
+    --brand: 142.1 76.2% 36.3%;
+
+    --secondary: 221.2 83.2% 53.3%;
+    --secondary-foreground: 0 0% 100%;
+    --secondary-soft: 214 100% 96.5%;
+
+    --success: 142.1 70.6% 45.3%;
+    --success-foreground: 142.8 64.2% 24.1%;
+    --success-soft: 138.5 76.5% 96.7%;
+    --warning: 37.7 92.1% 50.2%;
+    --warning-foreground: 26 90.5% 37.1%;
+    --warning-soft: 48 100% 96.1%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 0 85.7% 97.3%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --chart-1: 142.1 76.2% 36.3%;
+    --chart-2: 221.2 83.2% 53.3%;
+    --chart-3: 37.7 92.1% 50.2%;
+    --chart-4: 262 83% 58%;
+    --chart-5: 189 94% 43%;
+
+    --sidebar-width: 256px;
+    --sidebar-collapsed: 72px;
+    --header-height: 64px;
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 222 47% 5.5%;
+    --foreground: 210 40% 98%;
+    --surface: 222 41% 8.5%;
+    --surface-muted: 220 33% 11%;
+    --surface-raised: 221 33% 11.5%;
+    --border: 217 24% 17%;
+    --input: 217 22% 22%;
+    --ring: 142 69% 50%;
+    --muted: 220 30% 13%;
+    --muted-foreground: 215 20% 72%;
+    --subtle-foreground: 215 16% 58%;
+
+    --primary: 142.1 70.6% 45.3%;
+    --primary-foreground: 144 61% 9%;
+    --primary-soft: 145 60% 12%;
+    --brand: 142.1 70.6% 45.3%;
+
+    --secondary: 213 94% 68%;
+    --secondary-foreground: 222 47% 9%;
+    --secondary-soft: 220 60% 15%;
+
+    --success: 142 69% 58%;
+    --success-foreground: 142 69% 65%;
+    --success-soft: 145 50% 11%;
+    --warning: 43 96% 56%;
+    --warning-foreground: 43 96% 62%;
+    --warning-soft: 35 60% 11%;
+    --destructive: 0 84% 63%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 0 50% 13%;
+
+    --accent: 220 30% 14%;
+    --accent-foreground: 210 40% 98%;
+
+    --chart-1: 142 69% 50%;
+    --chart-2: 213 94% 68%;
+    --chart-3: 43 96% 56%;
+    --chart-4: 258 90% 72%;
+    --chart-5: 188 86% 53%;
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply min-h-screen bg-background font-sans text-base text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+
+  ::selection {
+    @apply bg-primary/20;
+  }
+
+  /* Tabular numerals for clinical data */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  .label-caps {
+    @apply text-2xs font-semibold uppercase tracking-[0.08em] text-subtle;
+  }
+
+  .hairline {
+    @apply border-b border-border/70;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:shadow-overlay;
+  }
+}
+
+@layer utilities {
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.5) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.5) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+/* Print: only the prescription sheet is printed. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}
