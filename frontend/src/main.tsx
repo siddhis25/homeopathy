@@ -11,7 +11,7 @@ createRoot(document.getElementById("root")!).render(
 );
 
 // Cache the app shell so HomeoGuide opens without a network connection.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && import.meta.env.VITE_PREVIEW !== "1" && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       /* offline shell unavailable — the app still works online */

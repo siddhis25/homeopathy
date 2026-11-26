@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
+import { IS_PREVIEW } from "@/app/router";
 import { api, API_URL } from "@/lib/api";
 import { getState, setSession, updateSettings, useAppState } from "@/store/store";
 import { syncNow } from "@/sync/engine";
@@ -92,6 +93,11 @@ export default function LoginPage() {
 
       <main className="flex items-center justify-center p-6 sm:p-12">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm space-y-8">
+          {IS_PREVIEW ? (
+            <p role="note" className="rounded-xl border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-foreground">
+              <strong>Demo preview.</strong> No server is connected here. Choose <em>Continue with offline workspace</em> to explore with sample patients. Anything you add stays in this browser.
+            </p>
+          ) : null}
           <div className="space-y-2">
             <LogoMark className="size-10 lg:hidden" />
             <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>

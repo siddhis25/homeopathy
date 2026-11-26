@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router-dom";
 import { AppLayout } from "@/components/layout/app-layout";
 import { NotFound } from "@/components/layout/not-found";
 
@@ -21,7 +21,7 @@ const SettingsPage = lazy(() => import("@/features/settings/settings-page"));
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page"));
 
 /** Each feature is code-split so the first load only ships the shell. */
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   {
     path: "/",
@@ -46,4 +46,9 @@ export const router = createBrowserRouter([
       { path: "*", element: <NotFound /> },
     ],
   },
-]);
+];
+
+export const IS_PREVIEW = import.meta.env.VITE_PREVIEW === "1";
+
+/** The single-file demo is hosted where the URL can't carry app paths, so it routes in memory. */
+export const router = IS_PREVIEW ? createMemoryRouter(routes, { initialEntries: ["/login"] }) : createBrowserRouter(routes);

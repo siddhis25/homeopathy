@@ -12,3 +12,4 @@ backend/*.db-shm
 backend/*.db-wal
 backend/.venv/
 .pytest_cache/
+frontend/dist-preview/

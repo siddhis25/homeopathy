@@ -12,6 +12,9 @@ interface ThemeCtx {
 const Ctx = createContext<ThemeCtx | null>(null);
 const KEY = "hg-theme";
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
+/** A host page (e.g. an embedding viewer) may pin the theme with data-theme on <html>. */
+const hostTheme = () => document.documentElement.getAttribute("data-theme");
+const systemIsDark = () => (hostTheme() ? hostTheme() === "dark" : media().matches);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPref] = useState<ThemePreference>(() => {
@@ -21,13 +24,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return "system";
     }
   });
-  const [systemDark, setSystemDark] = useState(() => media().matches);
+  const [systemDark, setSystemDark] = useState(systemIsDark);
 
   useEffect(() => {
     const m = media();
-    const onChange = () => setSystemDark(m.matches);
+    const onChange = () => setSystemDark(systemIsDark());
     m.addEventListener("change", onChange);
-    return () => m.removeEventListener("change", onChange);
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      m.removeEventListener("change", onChange);
+      observer.disconnect();
+    };
   }, []);
 
   const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;

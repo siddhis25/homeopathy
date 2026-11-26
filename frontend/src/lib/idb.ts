@@ -8,8 +8,13 @@ const memory = new Map<string, unknown>();
 function open(): Promise<IDBDatabase | null> {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve) => {
-    if (typeof indexedDB === "undefined") return resolve(null);
-    const req = indexedDB.open(DB_NAME, 1);
+    let req: IDBOpenDBRequest;
+    try {
+      if (typeof indexedDB === "undefined") return resolve(null);
+      req = indexedDB.open(DB_NAME, 1); // can throw where site data is blocked
+    } catch {
+      return resolve(null);
+    }
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => resolve(null);
