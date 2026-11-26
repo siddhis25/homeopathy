@@ -34,7 +34,7 @@ export function AppLayout() {
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={location.pathname}
+              key={location.pathname.startsWith("/knowledge") ? "/knowledge" : location.pathname}
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
