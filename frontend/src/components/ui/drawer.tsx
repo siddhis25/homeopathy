@@ -13,10 +13,12 @@ interface DrawerProps {
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** Keep the title for screen readers but don't render the header bar. */
+  hideHeader?: boolean;
 }
 
 /** Side sheet built on Radix Dialog — used for detail panes and mobile navigation. */
-export function Drawer({ open, onOpenChange, title, description, side = "right", children, footer, className }: DrawerProps) {
+export function Drawer({ open, onOpenChange, title, description, side = "right", children, footer, className, hideHeader }: DrawerProps) {
   const offset = side === "right" ? "100%" : "-100%";
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -38,6 +40,9 @@ export function Drawer({ open, onOpenChange, title, description, side = "right",
                 exit={{ x: offset }}
                 transition={{ type: "spring", stiffness: 380, damping: 38 }}
               >
+                {hideHeader ? (
+                  <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+                ) : (
                 <header className="flex items-start justify-between gap-4 border-b px-6 py-4">
                   <div className="min-w-0">
                     <DialogPrimitive.Title className="truncate text-base font-semibold">{title}</DialogPrimitive.Title>
@@ -47,7 +52,8 @@ export function Drawer({ open, onOpenChange, title, description, side = "right",
                     <X className="size-4" />
                   </DialogPrimitive.Close>
                 </header>
-                <div className="scrollbar-thin flex-1 overflow-y-auto px-6 py-5">{children}</div>
+                )}
+                <div className={cn("scrollbar-thin flex-1 overflow-y-auto", !hideHeader && "px-6 py-5")}>{children}</div>
                 {footer ? <footer className="flex justify-end gap-2 border-t px-6 py-3">{footer}</footer> : null}
               </motion.aside>
             </DialogPrimitive.Content>

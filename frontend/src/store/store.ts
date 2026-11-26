@@ -103,6 +103,16 @@ function schedulePersist() {
   persistTimer = window.setTimeout(persist, 250);
 }
 
+if (typeof window !== "undefined") {
+  // Flush pending writes when the tab is hidden or closed.
+  window.addEventListener("pagehide", () => {
+    if (state.ready) void persist();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && state.ready) void persist();
+  });
+}
+
 async function persist() {
   const toWrite = [...dirtyCollections];
   dirtyCollections = new Set();
@@ -129,7 +139,14 @@ function seedData(): Data {
   };
 }
 
-export async function hydrate() {
+let hydrating: Promise<void> | null = null;
+
+export function hydrate(): Promise<void> {
+  hydrating ??= load();
+  return hydrating;
+}
+
+async function load() {
   const meta = await kv.get<{ outbox: Mutation[]; settings: Settings; session: Session | null; sync: Partial<SyncState> }>(META_KEY);
   let data: Data;
   if (!meta) {
@@ -234,7 +251,11 @@ export function acknowledge(ids: string[]) {
 
 export const setSync = (patch: Partial<SyncState>) => setState((s) => ({ sync: { ...s.sync, ...patch } }));
 export const setOnline = (online: boolean) => setState({ online });
-export const setSession = (session: Session | null) => setState({ session });
+export const setSession = (session: Session | null) => {
+  setState({ session });
+  window.clearTimeout(persistTimer);
+  void persist();
+};
 export const updateSettings = (patch: Partial<Settings>) => setState((s) => ({ settings: { ...s.settings, ...patch } }));
 
 /* ---------------------------------------------------------------- hooks */
