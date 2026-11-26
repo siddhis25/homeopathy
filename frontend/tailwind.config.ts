@@ -71,10 +71,14 @@ const config: Config = {
       keyframes: {
         shimmer: { "100%": { transform: "translateX(100%)" } },
         "pulse-dot": { "0%,100%": { opacity: "1" }, "50%": { opacity: "0.35" } },
+        "accordion-down": { from: { height: "0" }, to: { height: "var(--radix-accordion-content-height)" } },
+        "accordion-up": { from: { height: "var(--radix-accordion-content-height)" }, to: { height: "0" } },
       },
       animation: {
         shimmer: "shimmer 1.6s infinite",
         "pulse-dot": "pulse-dot 1.8s ease-in-out infinite",
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
       },
       transitionTimingFunction: { emphasized: "cubic-bezier(0.2, 0, 0, 1)" },
     },
