@@ -62,7 +62,7 @@ export function buildDemoData(now = new Date()): DemoData {
   NAMES.forEach(([name, gender], i) => {
     const created = addDays(now, -Math.floor(rand() * 300) - 60);
     const id = `pat_demo_${i + 1}`;
-    const chronic = rand() > 0.6 ? [pick(["Hypothyroidism", "Type 2 diabetes", "Hypertension", "Asthma", "PCOS"])] : [];
+    const chronic = rand() > 0.6 ? [pick(gender === "female" ? ["Hypothyroidism", "Type 2 diabetes", "Hypertension", "Asthma", "PCOS"] : ["Hypothyroidism", "Type 2 diabetes", "Hypertension", "Asthma"])] : [];
     patients.push({
       id,
       createdAt: ts(created),
