@@ -1,5 +1,14 @@
+# Frontend
 frontend/node_modules/
 frontend/dist/
+frontend/.env.local
+
+# Backend
 backend/__pycache__/
+backend/**/__pycache__/
 backend/*.pyc
-backend/clinic.db
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+backend/.venv/
+.pytest_cache/

@@ -44,6 +44,7 @@ export interface LoginResponse {
 export interface PullResponse {
   changes: { collection: CollectionName; record: BaseRecord }[];
   cursor: string;
+  hasMore: boolean;
 }
 
 export const api = {

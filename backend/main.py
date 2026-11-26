@@ -1,456 +1,262 @@
+"""
+HomeoGuide sync server.
+
+The web client is offline-first: every record lives in the browser (IndexedDB)
+and changes are queued in an outbox. This service is the clinic's shared copy:
+
+  POST /api/auth/login     -> bearer token for the doctor account
+  POST /api/sync/push      -> apply queued client mutations (last-write-wins)
+  GET  /api/sync/pull      -> changes since a cursor (monotonic server sequence)
+  GET  /api/health         -> liveness probe used for the online indicator
+
+Records are stored as JSON documents keyed by (collection, id), so the client's
+domain model can evolve without database migrations.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
 import os
 import secrets
 import sqlite3
-from datetime import date, timedelta
+from contextlib import asynccontextmanager, contextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List
-from urllib.parse import quote
+from typing import Any, AsyncIterator, Iterator, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-app = FastAPI()
+COLLECTIONS = {
+    "patients",
+    "consultations",
+    "prescriptions",
+    "followUps",
+    "attachments",
+    "remedies",
+    "symptoms",
+    "diseases",
+    "knowledge",
+    "activity",
+    "notifications",
+}
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+DB_PATH = Path(os.getenv("HOMEOGUIDE_DB", Path(__file__).resolve().parent / "homeoguide.db"))
+TOKEN_TTL = timedelta(hours=int(os.getenv("HOMEOGUIDE_TOKEN_TTL_HOURS", "720")))
+MAX_BATCH = 200
+MAX_RECORD_BYTES = 1_500_000  # attachments may embed small files as data URLs
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "clinic.db"
-DEFAULT_SLOTS = [
-    "10:00 AM",
-    "10:30 AM",
-    "11:00 AM",
-    "11:30 AM",
-    "5:00 PM",
-    "5:30 PM",
-    "6:00 PM",
-]
-MORNING_SLOTS = ["10:00 AM", "10:30 AM", "11:00 AM", "5:00 PM", "5:30 PM"]
-ADMIN_USERNAME = os.getenv("DOCTOR_USERNAME", "doctor")
-ADMIN_PASSWORD = os.getenv("DOCTOR_PASSWORD", "doctor123")
-active_tokens: set[str] = set()
-
-
-class Appointment(BaseModel):
-    name: str = Field(min_length=2, max_length=80)
-    phone: str = Field(min_length=8, max_length=20)
-    date: str
-    time: str = Field(min_length=3, max_length=20)
-    problem: str = Field(min_length=5, max_length=500)
+DOCTOR = {
+    "name": os.getenv("DOCTOR_NAME", "Dr. Sushant Sutar"),
+    "email": os.getenv("DOCTOR_EMAIL", "doctor@homeoguide.app"),
+    "qualification": os.getenv("DOCTOR_QUALIFICATION", "M.D. (Hom.)"),
+    "registrationNo": os.getenv("DOCTOR_REGISTRATION", "MCH-2014-0457"),
+    "clinicName": os.getenv("CLINIC_NAME", "Siddhi Homeopathy Clinic"),
+    "clinicAddress": os.getenv("CLINIC_ADDRESS", "Pune, Maharashtra"),
+    "clinicPhone": os.getenv("CLINIC_PHONE", "+91 72493 66084"),
+}
+DOCTOR_PASSWORD = os.getenv("DOCTOR_PASSWORD", "")
 
 
-class LoginRequest(BaseModel):
-    username: str
-    password: str
+# --------------------------------------------------------------------------- storage
 
 
-class TokenResponse(BaseModel):
-    token: str
-    role: str
+def connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
 
 
-class AvailabilityUpdate(BaseModel):
-    date: str
-    slots: List[str]
-
-
-class AppointmentUpdate(BaseModel):
-    date: str
-    time: str = Field(min_length=3, max_length=20)
-
-
-class AppointmentStatusUpdate(BaseModel):
-    status: str
-
-
-def get_connection() -> sqlite3.Connection:
-    connection = sqlite3.connect(DB_PATH)
-    connection.row_factory = sqlite3.Row
-    return connection
-
-
-def today_iso() -> str:
-    return date.today().isoformat()
-
-
-def tomorrow_iso() -> str:
-    return (date.today() + timedelta(days=1)).isoformat()
-
-
-def build_default_availability() -> Dict[str, List[str]]:
-    return {
-        today_iso(): MORNING_SLOTS.copy(),
-        tomorrow_iso(): DEFAULT_SLOTS.copy(),
-    }
+@contextmanager
+def db() -> Iterator[sqlite3.Connection]:
+    conn = connect()
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
-    with get_connection() as connection:
-        connection.execute(
+    with db() as conn:
+        conn.executescript(
             """
-            CREATE TABLE IF NOT EXISTS appointments (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                date TEXT NOT NULL,
-                time TEXT NOT NULL,
-                problem TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'booked',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(date, time)
-            )
+            CREATE TABLE IF NOT EXISTS records (
+                collection  TEXT    NOT NULL,
+                id          TEXT    NOT NULL,
+                data        TEXT    NOT NULL,
+                updated_at  TEXT    NOT NULL,
+                deleted     INTEGER NOT NULL DEFAULT 0,
+                seq         INTEGER NOT NULL,
+                PRIMARY KEY (collection, id)
+            );
+            CREATE INDEX IF NOT EXISTS records_seq ON records (seq);
+
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash  TEXT PRIMARY KEY,
+                email       TEXT NOT NULL,
+                expires_at  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS meta (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO meta (key, value) VALUES ('seq', '0');
             """
-        )
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS availability (
-                appointment_date TEXT PRIMARY KEY,
-                slots_json TEXT NOT NULL
-            )
-            """
-        )
-        columns = [row["name"] for row in connection.execute("PRAGMA table_info(appointments)").fetchall()]
-        if "status" not in columns:
-            connection.execute("ALTER TABLE appointments ADD COLUMN status TEXT NOT NULL DEFAULT 'booked'")
-        connection.commit()
-
-
-def validate_status(value: str) -> str:
-    allowed_statuses = {"booked", "confirmed", "completed", "cancelled"}
-    if value not in allowed_statuses:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid appointment status.")
-    return value
-
-
-def serialize_slots(slots: List[str]) -> str:
-    return "|".join(slots)
-
-
-def deserialize_slots(raw_slots: str) -> List[str]:
-    if not raw_slots:
-        return []
-    return [slot for slot in raw_slots.split("|") if slot]
-
-
-def replace_availability_for_date(appointment_date: str, slots: List[str]) -> None:
-    with get_connection() as connection:
-        connection.execute(
-            """
-            INSERT INTO availability (appointment_date, slots_json)
-            VALUES (?, ?)
-            ON CONFLICT(appointment_date)
-            DO UPDATE SET slots_json = excluded.slots_json
-            """,
-            (appointment_date, serialize_slots(slots)),
-        )
-        connection.commit()
-
-
-def reset_past_availability() -> Dict[str, List[str]]:
-    defaults = build_default_availability()
-    valid_dates = set(defaults.keys())
-
-    with get_connection() as connection:
-        existing_rows = connection.execute(
-            "SELECT appointment_date, slots_json FROM availability"
-        ).fetchall()
-        existing_dates = {row["appointment_date"] for row in existing_rows}
-
-        for appointment_date, default_slots in defaults.items():
-            if appointment_date not in existing_dates:
-                connection.execute(
-                    "INSERT INTO availability (appointment_date, slots_json) VALUES (?, ?)",
-                    (appointment_date, serialize_slots(default_slots)),
-                )
-
-        connection.execute(
-            "DELETE FROM availability WHERE appointment_date NOT IN (?, ?)",
-            (today_iso(), tomorrow_iso()),
-        )
-        connection.commit()
-
-        rows = connection.execute(
-            "SELECT appointment_date, slots_json FROM availability WHERE appointment_date IN (?, ?)",
-            (today_iso(), tomorrow_iso()),
-        ).fetchall()
-
-    availability = {
-        row["appointment_date"]: deserialize_slots(row["slots_json"])
-        for row in rows
-        if row["appointment_date"] in valid_dates
-    }
-
-    for appointment_date, default_slots in defaults.items():
-        availability.setdefault(appointment_date, default_slots)
-
-    return availability
-
-
-def validate_patient_date(selected_date: str) -> None:
-    if selected_date not in {today_iso(), tomorrow_iso()}:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Appointments can only be booked for today or tomorrow.",
         )
 
 
-def fetch_appointments() -> List[dict]:
-    with get_connection() as connection:
-        rows = connection.execute(
-            """
-            SELECT id, name, phone, date, time, problem
-                 , status
-            FROM appointments
-            WHERE date IN (?, ?)
-            ORDER BY date, time
-            """,
-            (today_iso(), tomorrow_iso()),
-        ).fetchall()
-
-    return [
-        {
-            "id": row["id"],
-            "name": row["name"],
-            "phone": row["phone"],
-            "date": row["date"],
-            "time": row["time"],
-            "problem": row["problem"],
-            "status": row["status"],
-        }
-        for row in rows
-    ]
+def next_seq(conn: sqlite3.Connection) -> int:
+    conn.execute("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'seq'")
+    return int(conn.execute("SELECT value FROM meta WHERE key = 'seq'").fetchone()["value"])
 
 
-def get_booked_slots(selected_date: str) -> List[str]:
-    with get_connection() as connection:
-        rows = connection.execute(
-            "SELECT time FROM appointments WHERE date = ?",
-            (selected_date,),
-        ).fetchall()
-
-    return [row["time"] for row in rows]
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
-def get_booked_slots_excluding(selected_date: str, appointment_id: int) -> List[str]:
-    with get_connection() as connection:
-        rows = connection.execute(
-            "SELECT time FROM appointments WHERE date = ? AND id != ?",
-            (selected_date, appointment_id),
-        ).fetchall()
-
-    return [row["time"] for row in rows]
+def now() -> datetime:
+    return datetime.now(timezone.utc)
 
 
-def require_admin_token(authorization: str = Header(default="")) -> str:
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Admin login required.")
-
-    token = authorization.replace("Bearer ", "", 1).strip()
-    if token not in active_tokens:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired admin session.")
-
-    return token
+# --------------------------------------------------------------------------- schemas
 
 
-@app.on_event("startup")
-def startup() -> None:
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=200)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class Mutation(BaseModel):
+    id: str = Field(min_length=1, max_length=100)
+    collection: str
+    op: Literal["upsert", "delete"]
+    recordId: str = Field(min_length=1, max_length=100)
+    record: dict[str, Any] | None = None
+    at: str
+
+
+class PushRequest(BaseModel):
+    mutations: list[Mutation] = Field(max_length=MAX_BATCH)
+
+
+# --------------------------------------------------------------------------- app
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     init_db()
-    reset_past_availability()
+    yield
 
 
-@app.get("/")
-def home():
-    return {"message": "Siddhi Homeopathy API running"}
+app = FastAPI(title="HomeoGuide API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:4173").split(",") if o.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 
-@app.post("/admin/login", response_model=TokenResponse)
-def admin_login(payload: LoginRequest):
-    if payload.username != ADMIN_USERNAME or payload.password != ADMIN_PASSWORD:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password.")
-
-    token = secrets.token_urlsafe(24)
-    active_tokens.add(token)
-    return {"token": token, "role": "doctor"}
-
-
-@app.get("/availability")
-def get_public_availability():
-    return reset_past_availability()
+def require_session(authorization: str = Header(default="")) -> str:
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in required.")
+    token = authorization.removeprefix("Bearer ").strip()
+    with db() as conn:
+        row = conn.execute("SELECT email, expires_at FROM sessions WHERE token_hash = ?", (hash_token(token),)).fetchone()
+    if not row or datetime.fromisoformat(row["expires_at"]) < now():
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expired. Please sign in again.")
+    return str(row["email"])
 
 
-@app.post("/appointment")
-def book_appointment(data: Appointment):
-    availability = reset_past_availability()
-    validate_patient_date(data.date)
-
-    available_slots = availability.get(data.date, [])
-    if data.time not in available_slots:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This time slot is not available.")
-
-    if data.time in get_booked_slots(data.date):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This slot has already been booked.")
-
-    appointment_record = data.model_dump()
-
-    try:
-        with get_connection() as connection:
-            connection.execute(
-                """
-                INSERT INTO appointments (name, phone, date, time, problem, status)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    appointment_record["name"],
-                    appointment_record["phone"],
-                    appointment_record["date"],
-                    appointment_record["time"],
-                    appointment_record["problem"],
-                    "booked",
-                ),
-            )
-            connection.commit()
-    except sqlite3.IntegrityError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This slot has already been booked.",
-        ) from None
-
-    return {
-        "message": "Appointment booked successfully",
-        "data": appointment_record,
-    }
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "time": now().isoformat()}
 
 
-@app.get("/appointments/summary")
-def get_public_appointment_summary():
-    summary: Dict[str, List[str]] = {
-        today_iso(): [],
-        tomorrow_iso(): [],
-    }
-
-    for item in fetch_appointments():
-        if item["date"] in summary:
-            summary[item["date"]].append(item["time"])
-
-    return summary
-
-
-@app.get("/admin/appointments")
-def get_admin_appointments(_: str = Depends(require_admin_token)):
-    return fetch_appointments()
-
-
-@app.put("/admin/appointments/{appointment_id}")
-def update_admin_appointment(
-    appointment_id: int,
-    payload: AppointmentUpdate,
-    _: str = Depends(require_admin_token),
-):
-    availability = reset_past_availability()
-    validate_patient_date(payload.date)
-
-    available_slots = availability.get(payload.date, [])
-    if payload.time not in available_slots:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This time slot is not available.")
-
-    if payload.time in get_booked_slots_excluding(payload.date, appointment_id):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This slot has already been booked.")
-
-    with get_connection() as connection:
-        cursor = connection.execute(
-            """
-            UPDATE appointments
-            SET date = ?, time = ?
-            WHERE id = ?
-            """,
-            (payload.date, payload.time, appointment_id),
+@app.post("/api/auth/login")
+def login(payload: LoginRequest) -> dict[str, Any]:
+    if not DOCTOR_PASSWORD:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Server login is not configured. Set DOCTOR_PASSWORD.")
+    email_ok = hmac.compare_digest(payload.email.strip().lower(), DOCTOR["email"].lower())
+    password_ok = hmac.compare_digest(payload.password, DOCTOR_PASSWORD)
+    if not (email_ok and password_ok):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password.")
+    token = secrets.token_urlsafe(32)
+    with db() as conn:
+        conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now().isoformat(),))
+        conn.execute(
+            "INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)",
+            (hash_token(token), DOCTOR["email"], (now() + TOKEN_TTL).isoformat()),
         )
-        connection.commit()
+    return {"token": token, "doctor": DOCTOR}
 
-    if cursor.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found.")
 
+@app.post("/api/auth/logout")
+def logout(authorization: str = Header(default="")) -> dict[str, bool]:
+    token = authorization.removeprefix("Bearer ").strip()
+    with db() as conn:
+        conn.execute("DELETE FROM sessions WHERE token_hash = ?", (hash_token(token),))
+    return {"ok": True}
+
+
+@app.post("/api/sync/push")
+def push(payload: PushRequest, _: str = Depends(require_session)) -> dict[str, Any]:
+    """
+    Apply client mutations with last-write-wins on the record's updatedAt.
+    Older writes are acknowledged but ignored, so the client can clear its outbox;
+    the newer server version is delivered on the next pull.
+    """
+    accepted: list[str] = []
+    applied = 0
+    with db() as conn:
+        for m in payload.mutations:
+            if m.collection not in COLLECTIONS:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Unknown collection: {m.collection}")
+            record = m.record or {"id": m.recordId, "updatedAt": m.at, "deleted": True}
+            if record.get("id") != m.recordId:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Record id does not match mutation.")
+            data = json.dumps(record, separators=(",", ":"))
+            if len(data) > MAX_RECORD_BYTES:
+                raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"Record {m.recordId} is too large.")
+            updated_at = str(record.get("updatedAt") or m.at)
+            deleted = 1 if m.op == "delete" or record.get("deleted") else 0
+
+            existing = conn.execute(
+                "SELECT updated_at FROM records WHERE collection = ? AND id = ?", (m.collection, m.recordId)
+            ).fetchone()
+            if existing is None or existing["updated_at"] <= updated_at:
+                conn.execute(
+                    """
+                    INSERT INTO records (collection, id, data, updated_at, deleted, seq)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT (collection, id) DO UPDATE SET
+                        data = excluded.data, updated_at = excluded.updated_at,
+                        deleted = excluded.deleted, seq = excluded.seq
+                    """,
+                    (m.collection, m.recordId, data, updated_at, deleted, next_seq(conn)),
+                )
+                applied += 1
+            accepted.append(m.id)
+    return {"accepted": accepted, "applied": applied}
+
+
+@app.get("/api/sync/pull")
+def pull(since: int = Query(default=0, ge=0), limit: int = Query(default=5000, ge=1, le=20000), _: str = Depends(require_session)) -> dict[str, Any]:
+    with db() as conn:
+        rows = conn.execute(
+            "SELECT collection, data, seq FROM records WHERE seq > ? ORDER BY seq LIMIT ?", (since, limit)
+        ).fetchall()
+    cursor = rows[-1]["seq"] if rows else since
     return {
-        "message": "Appointment updated successfully.",
-        "appointments": fetch_appointments(),
+        "changes": [{"collection": r["collection"], "record": json.loads(r["data"])} for r in rows],
+        "cursor": str(cursor),
+        "hasMore": len(rows) == limit,
     }
-
-
-@app.patch("/admin/appointments/{appointment_id}/status")
-def update_admin_appointment_status(
-    appointment_id: int,
-    payload: AppointmentStatusUpdate,
-    _: str = Depends(require_admin_token),
-):
-    next_status = validate_status(payload.status)
-
-    with get_connection() as connection:
-        cursor = connection.execute(
-            "UPDATE appointments SET status = ? WHERE id = ?",
-            (next_status, appointment_id),
-        )
-        connection.commit()
-
-    if cursor.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found.")
-
-    return {
-        "message": "Appointment status updated successfully.",
-        "appointments": fetch_appointments(),
-    }
-
-
-@app.delete("/admin/appointments/{appointment_id}")
-def delete_admin_appointment(appointment_id: int, _: str = Depends(require_admin_token)):
-    with get_connection() as connection:
-        cursor = connection.execute(
-            "DELETE FROM appointments WHERE id = ?",
-            (appointment_id,),
-        )
-        connection.commit()
-
-    if cursor.rowcount == 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Appointment not found.")
-
-    return {
-        "message": "Appointment cancelled successfully.",
-        "appointments": fetch_appointments(),
-    }
-
-
-@app.get("/admin/availability")
-def get_admin_availability(_: str = Depends(require_admin_token)):
-    return reset_past_availability()
-
-
-@app.put("/admin/availability")
-def update_admin_availability(payload: AvailabilityUpdate, _: str = Depends(require_admin_token)):
-    reset_past_availability()
-    validate_patient_date(payload.date)
-
-    cleaned_slots = [slot for slot in DEFAULT_SLOTS if slot in payload.slots]
-    replace_availability_for_date(payload.date, cleaned_slots)
-
-    return {
-        "message": "Availability updated successfully.",
-        "availability": reset_past_availability(),
-    }
-
-
-@app.get("/admin/reminder-link")
-def get_reminder_link(phone: str, name: str, appointment_date: str, time: str, _: str = Depends(require_admin_token)):
-    clean_phone = "".join(ch for ch in phone if ch.isdigit())
-    if not clean_phone:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A valid phone number is required.")
-
-    message = (
-        f"Hello {name}, this is a reminder from Siddhi Homeopathy for your appointment on "
-        f"{appointment_date} at {time}. Please reply if you need any changes."
-    )
-    return {"url": f"https://wa.me/{clean_phone}?text={quote(message)}"}

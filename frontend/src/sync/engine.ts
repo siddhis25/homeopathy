@@ -41,10 +41,16 @@ async function run({ manual }: { manual?: boolean }) {
       setSync({ progress: 0.1 + 0.7 * ((i / BATCH + 1) / total) });
     }
     setSync({ progress: 0.85 });
-    const { changes, cursor } = await api.pull(token, getState().sync.cursor);
-    applyRemote(changes);
-    setSync({ status: "idle", progress: 1, cursor, lastSyncedAt: new Date().toISOString() });
-    if (manual) logActivity("sync", "Records synchronised", `${outbox.length} local change(s) uploaded, ${changes.length} received`);
+    let received = 0;
+    for (let page = 0; page < 20; page++) {
+      const { changes, cursor, hasMore } = await api.pull(token, getState().sync.cursor);
+      applyRemote(changes);
+      received += changes.length;
+      setSync({ cursor });
+      if (!hasMore) break;
+    }
+    setSync({ status: "idle", progress: 1, lastSyncedAt: new Date().toISOString() });
+    if (manual) logActivity("sync", "Records synchronised", `${outbox.length} local change(s) uploaded, ${received} received`);
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       setSession(null);
