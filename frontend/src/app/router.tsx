@@ -9,6 +9,8 @@ const PatientDetailPage = lazy(() => import("@/features/patients/patient-detail-
 const ConsultationsPage = lazy(() => import("@/features/consultation/consultations-page"));
 const NewConsultation = lazy(() => import("@/features/consultation/new-consultation"));
 const ConsultationWorkspace = lazy(() => import("@/features/consultation/consultation-workspace"));
+const PrescriptionsPage = lazy(() => import("@/features/prescriptions/prescriptions-page"));
+const PrescriptionBuilder = lazy(() => import("@/features/prescriptions/prescription-builder"));
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page"));
 
 /** Each feature is code-split so the first load only ships the shell. */
@@ -24,6 +26,9 @@ export const router = createBrowserRouter([
       { path: "consultation", element: <ConsultationsPage /> },
       { path: "consultation/new", element: <NewConsultation /> },
       { path: "consultation/:id", element: <ConsultationWorkspace /> },
+      { path: "prescriptions", element: <PrescriptionsPage /> },
+      { path: "prescriptions/new", element: <PrescriptionBuilder /> },
+      { path: "prescriptions/:id", element: <PrescriptionBuilder /> },
       { path: "*", element: <ComingSoon title="Page" /> },
     ],
   },

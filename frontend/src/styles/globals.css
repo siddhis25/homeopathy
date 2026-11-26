@@ -187,8 +187,12 @@
     visibility: visible;
   }
   .print-area {
-    position: absolute;
-    inset: 0;
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
     box-shadow: none !important;
     border: 0 !important;
   }
