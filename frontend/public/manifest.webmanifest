@@ -1,0 +1,10 @@
+{
+  "name": "HomeoGuide",
+  "short_name": "HomeoGuide",
+  "description": "Clinical decision support for homeopathy clinics",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#16A34A",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
