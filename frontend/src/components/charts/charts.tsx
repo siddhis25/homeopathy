@@ -64,7 +64,22 @@ function SrTable({ data, caption, unit }: { data: Datum[]; caption: string; unit
   );
 }
 
-export function TrendChart({ data, label, unit = "patients", slot = 1, height = 240 }: { data: Datum[]; label: string; unit?: string; slot?: Slot; height?: number }) {
+export function TrendChart({
+  data,
+  label,
+  unit = "patients",
+  slot = 1,
+  height = 240,
+  curve = "monotone",
+}: {
+  data: Datum[];
+  label: string;
+  unit?: string;
+  slot?: Slot;
+  height?: number;
+  /** Use "linear" for sparse daily counts so the line never overshoots between integers. */
+  curve?: "monotone" | "linear";
+}) {
   const t = useTokens();
   const color = t.series(slot);
   const id = `grad-${slot}`;
@@ -84,7 +99,7 @@ export function TrendChart({ data, label, unit = "patients", slot = 1, height = 
             <YAxis allowDecimals={false} {...axisProps(t.axis)} width={44} />
             <Tooltip content={<ChartTooltip unit={unit} />} cursor={{ stroke: t.axis, strokeDasharray: "3 3" }} />
             <Area
-              type="monotone"
+              type={curve}
               dataKey="value"
               stroke={color}
               strokeWidth={2}
@@ -105,7 +120,7 @@ export function TrendChart({ data, label, unit = "patients", slot = 1, height = 
 export function BarList({ data, label, unit, slot = 1 }: { data: Datum[]; label: string; unit?: string; slot?: Slot }) {
   const t = useTokens();
   const color = t.series(slot);
-  const height = Math.max(160, data.length * 36);
+  const height = Math.max(72, data.length * 38 + 8);
   return (
     <figure aria-label={label} className="m-0">
       <div style={{ height }} aria-hidden>

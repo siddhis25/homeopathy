@@ -1,7 +1,7 @@
 import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import { AppLayout } from "@/components/layout/app-layout";
-import ComingSoon from "@/components/layout/coming-soon";
+import { NotFound } from "@/components/layout/not-found";
 
 const LoginPage = lazy(() => import("@/features/auth/login-page"));
 const PatientsPage = lazy(() => import("@/features/patients/patients-page"));
@@ -15,6 +15,9 @@ const KnowledgePage = lazy(() => import("@/features/knowledge/knowledge-page"));
 const MedicinesPage = lazy(() => import("@/features/catalog/medicines-page"));
 const SymptomsPage = lazy(() => import("@/features/catalog/symptoms-page"));
 const DiseasesPage = lazy(() => import("@/features/catalog/diseases-page"));
+const ReportsPage = lazy(() => import("@/features/reports/reports-page"));
+const AnalyticsPage = lazy(() => import("@/features/analytics/analytics-page"));
+const SettingsPage = lazy(() => import("@/features/settings/settings-page"));
 const DashboardPage = lazy(() => import("@/features/dashboard/dashboard-page"));
 
 /** Each feature is code-split so the first load only ships the shell. */
@@ -37,7 +40,10 @@ export const router = createBrowserRouter([
       { path: "medicines", element: <MedicinesPage /> },
       { path: "symptoms", element: <SymptomsPage /> },
       { path: "diseases", element: <DiseasesPage /> },
-      { path: "*", element: <ComingSoon title="Page" /> },
+      { path: "reports", element: <ReportsPage /> },
+      { path: "analytics", element: <AnalyticsPage /> },
+      { path: "settings", element: <SettingsPage /> },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ]);

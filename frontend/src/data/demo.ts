@@ -144,7 +144,7 @@ export function buildDemoData(now = new Date()): DemoData {
           followUpDate: toISODate(followUp),
           status: daysAgo > 21 ? "completed" : "active",
         });
-        if (followUp >= addDays(now, -3)) {
+        {
           followUps.push({
             id: `fu_demo_${i}_${v}`,
             createdAt: ts(date),
@@ -152,7 +152,8 @@ export function buildDemoData(now = new Date()): DemoData {
             patientId: id,
             date: toISODate(followUp),
             reason: `Review: ${c.complaint.toLowerCase()}`,
-            status: followUp < now ? "missed" : "pending",
+            // Past reviews: most attended, some missed; recent/future ones still pending.
+            status: followUp >= addDays(now, -3) ? (followUp < now ? "missed" : "pending") : rand() > 0.25 ? "done" : "missed",
           });
         }
         activity.push({

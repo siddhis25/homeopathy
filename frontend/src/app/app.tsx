@@ -22,6 +22,10 @@ function Splash() {
 
 export function App() {
   const ready = useAppState((s) => s.ready);
+  const compact = useAppState((s) => s.settings.compactTables);
+  useEffect(() => {
+    document.documentElement.classList.toggle("density-compact", compact);
+  }, [compact]);
   useEffect(() => {
     void hydrate();
   }, []);
