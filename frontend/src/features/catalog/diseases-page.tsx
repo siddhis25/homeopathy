@@ -119,9 +119,9 @@ export default function DiseasesPage() {
         <SearchInput value={query} onValueChange={setQuery} placeholder="Search conditions or ICD code…" className="sm:w-96" aria-label="Search diseases" />
         <Tabs value={system} onValueChange={setSystem}>
           <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger standalone value="all">All</TabsTrigger>
             {systems.map((s) => (
-              <TabsTrigger key={s} value={s}>
+              <TabsTrigger standalone key={s} value={s}>
                 {s}
               </TabsTrigger>
             ))}
@@ -177,7 +177,7 @@ export default function DiseasesPage() {
             <p className="text-sm leading-relaxed text-muted-foreground">{selected.description}</p>
             {selected.redFlags.length ? (
               <section className="rounded-xl border border-destructive/20 bg-destructive-soft p-4" role="note">
-                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-destructive">
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-destructive-text">
                   <ShieldAlert className="size-4" aria-hidden /> Red flags — refer urgently if present
                 </h3>
                 <ul className="list-disc space-y-1 pl-5 text-sm">

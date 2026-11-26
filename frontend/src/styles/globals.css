@@ -25,7 +25,7 @@
     --ring: 142.1 76.2% 36.3%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 34.7%;
-    --subtle-foreground: 215.4 16.3% 46.9%;
+    --subtle-foreground: 215 19% 40%;
 
     --primary: 142.4 71.8% 29.2%;
     --primary-foreground: 0 0% 100%;
@@ -45,6 +45,8 @@
     --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 100%;
     --destructive-soft: 0 85.7% 97.3%;
+    /* Text on soft red surfaces (red-700) — #DC2626 stays the fill/icon colour. */
+    --destructive-text: 0 73.7% 41.8%;
 
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
@@ -93,6 +95,7 @@
     --destructive: 0 84% 63%;
     --destructive-foreground: 0 0% 100%;
     --destructive-soft: 0 50% 13%;
+    --destructive-text: 0 84% 70%;
 
     --accent: 220 30% 14%;
     --accent-foreground: 210 40% 98%;

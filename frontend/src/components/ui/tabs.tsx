@@ -13,10 +13,16 @@ export const TabsList = forwardRef<ElementRef<typeof TabsPrimitive.List>, Compon
 ));
 TabsList.displayName = "TabsList";
 
-export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>>(
-  ({ className, ...props }, ref) => (
+type TriggerProps = ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger> & {
+  /** Filter-style tabs with no matching TabsContent: drop aria-controls so it never points at a missing panel. */
+  standalone?: boolean;
+};
+
+export const TabsTrigger = forwardRef<ElementRef<typeof TabsPrimitive.Trigger>, TriggerProps>(
+  ({ className, standalone, ...props }, ref) => (
     <TabsPrimitive.Trigger
       ref={ref}
+      {...(standalone ? { "aria-controls": undefined } : {})}
       className={cn(
         "inline-flex h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-all hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-sm [&_svg]:size-3.5",
         className,

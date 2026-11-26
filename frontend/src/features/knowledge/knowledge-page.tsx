@@ -331,7 +331,7 @@ function ArticleView({ entry, entries }: { entry: KnowledgeEntry; entries: Knowl
                   <Link to={refHref(l)} className="min-w-0 flex-1 truncate hover:text-primary">
                     {label(l)}
                   </Link>
-                  <button type="button" className="rounded p-0.5 text-subtle opacity-0 hover:text-destructive group-hover:opacity-100 focus:opacity-100" aria-label={`Unlink ${label(l)}`} onClick={() => save({ links: entry.links.filter((x) => !(x.kind === l.kind && x.id === l.id)) }, "Removed link")}>
+                  <button type="button" className="rounded p-0.5 text-subtle opacity-0 hover:text-destructive-text group-hover:opacity-100 focus:opacity-100" aria-label={`Unlink ${label(l)}`} onClick={() => save({ links: entry.links.filter((x) => !(x.kind === l.kind && x.id === l.id)) }, "Removed link")}>
                     <X className="size-3.5" />
                   </button>
                 </li>
@@ -380,7 +380,7 @@ function ArticleView({ entry, entries }: { entry: KnowledgeEntry; entries: Knowl
             {entry.references.map((r) => (
               <li key={r} className="group">
                 {r}
-                <button type="button" className="ml-1 text-subtle opacity-0 hover:text-destructive group-hover:opacity-100 focus:opacity-100" aria-label={`Remove reference ${r}`} onClick={() => save({ references: entry.references.filter((x) => x !== r) }, "Removed reference")}>
+                <button type="button" className="ml-1 text-subtle opacity-0 hover:text-destructive-text group-hover:opacity-100 focus:opacity-100" aria-label={`Remove reference ${r}`} onClick={() => save({ references: entry.references.filter((x) => x !== r) }, "Removed reference")}>
                   ×
                 </button>
               </li>

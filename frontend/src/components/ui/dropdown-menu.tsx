@@ -29,7 +29,7 @@ export const DropdownMenuItem = forwardRef<ElementRef<typeof Menu.Item>, Compone
       ref={ref}
       className={cn(
         "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[highlighted]:bg-accent data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-subtle",
-        destructive && "text-destructive data-[highlighted]:bg-destructive-soft [&_svg]:text-destructive",
+        destructive && "text-destructive-text data-[highlighted]:bg-destructive-soft [&_svg]:text-destructive",
         className,
       )}
       {...props}

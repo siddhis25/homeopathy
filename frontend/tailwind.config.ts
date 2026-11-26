@@ -43,7 +43,7 @@ const config: Config = {
         secondary: { DEFAULT: token("secondary"), foreground: token("secondary-foreground"), soft: token("secondary-soft") },
         success: { DEFAULT: token("success"), foreground: token("success-foreground"), soft: token("success-soft") },
         warning: { DEFAULT: token("warning"), foreground: token("warning-foreground"), soft: token("warning-soft") },
-        destructive: { DEFAULT: token("destructive"), foreground: token("destructive-foreground"), soft: token("destructive-soft") },
+        destructive: { DEFAULT: token("destructive"), foreground: token("destructive-foreground"), soft: token("destructive-soft"), text: token("destructive-text") },
         accent: { DEFAULT: token("accent"), foreground: token("accent-foreground") },
         chart: {
           1: token("chart-1"),

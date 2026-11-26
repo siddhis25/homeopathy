@@ -24,14 +24,14 @@ export function Field({ label, htmlFor, hint, error, required, className, childr
       <Label htmlFor={htmlFor}>
         {label}
         {required ? (
-          <span className="ml-0.5 text-destructive" aria-hidden>
+          <span className="ml-0.5 text-destructive-text" aria-hidden>
             *
           </span>
         ) : null}
       </Label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="text-xs text-destructive">
+        <p id={`${htmlFor}-error`} role="alert" className="text-xs text-destructive-text">
           {error}
         </p>
       ) : hint ? (

@@ -16,7 +16,7 @@ const tones = {
   primary: "bg-primary-soft text-primary",
   secondary: "bg-secondary-soft text-secondary",
   warning: "bg-warning-soft text-warning-foreground",
-  destructive: "bg-destructive-soft text-destructive",
+  destructive: "bg-destructive-soft text-destructive-text",
   neutral: "bg-muted text-muted-foreground",
 };
 

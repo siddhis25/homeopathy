@@ -110,6 +110,7 @@ function ProfileMenu() {
 
 export function Header() {
   const { resolved, toggle } = useTheme();
+  const online = useAppState((s) => s.online);
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 sm:gap-3 lg:px-8">
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation" onClick={() => ui.set({ mobileNavOpen: true })}>
@@ -131,7 +132,8 @@ export function Header() {
       </button>
 
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-        <OfflineIndicator className="hidden sm:inline-flex" />
+        {/* Always visible when offline, even on phones. */}
+        <OfflineIndicator className={online ? "hidden sm:inline-flex" : undefined} />
         <SyncIndicator />
         <Notifications />
         <Tooltip content={resolved === "dark" ? "Switch to light mode" : "Switch to dark mode"}>

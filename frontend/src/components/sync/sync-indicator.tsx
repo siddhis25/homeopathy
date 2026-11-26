@@ -24,7 +24,7 @@ const toneClasses = {
   neutral: "text-muted-foreground",
   warning: "text-warning-foreground",
   secondary: "text-secondary",
-  destructive: "text-destructive",
+  destructive: "text-destructive-text",
   primary: "text-primary",
 };
 

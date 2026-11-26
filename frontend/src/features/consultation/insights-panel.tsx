@@ -92,7 +92,7 @@ export function InsightsPanel({ draft, patient, onChoose }: { draft: Consultatio
               </div>
               <Progress value={c.ratio * 100} indicatorClassName="bg-chart-3" label={`${c.disease.name} match`} />
               {c.disease.redFlags.length && c.ratio >= 0.4 ? (
-                <p className="flex items-start gap-1.5 text-2xs text-destructive">
+                <p className="flex items-start gap-1.5 text-2xs text-destructive-text">
                   <ShieldAlert className="mt-px size-3 shrink-0" aria-hidden /> Refer if: {c.disease.redFlags.slice(0, 2).join("; ")}
                 </p>
               ) : null}

@@ -98,9 +98,9 @@ export default function AnalyticsPage() {
         actions={
           <Tabs value={days} onValueChange={(v) => setDays(v as typeof days)}>
             <TabsList aria-label="Time range">
-              <TabsTrigger value="30">30 days</TabsTrigger>
-              <TabsTrigger value="60">60 days</TabsTrigger>
-              <TabsTrigger value="90">90 days</TabsTrigger>
+              <TabsTrigger standalone value="30">30 days</TabsTrigger>
+              <TabsTrigger standalone value="60">60 days</TabsTrigger>
+              <TabsTrigger standalone value="90">90 days</TabsTrigger>
             </TabsList>
           </Tabs>
         }

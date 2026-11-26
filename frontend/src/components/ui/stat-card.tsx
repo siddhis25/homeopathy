@@ -18,7 +18,7 @@ const iconTones = {
   primary: "bg-primary-soft text-primary",
   secondary: "bg-secondary-soft text-secondary",
   warning: "bg-warning-soft text-warning-foreground",
-  destructive: "bg-destructive-soft text-destructive",
+  destructive: "bg-destructive-soft text-destructive-text",
   neutral: "bg-muted text-muted-foreground",
 };
 
@@ -48,7 +48,7 @@ export function StatCard({ label, value, icon: Icon, tone = "primary", delta, fo
           <span
             className={cn(
               "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium",
-              delta.positive ? "bg-success-soft text-success-foreground" : "bg-destructive-soft text-destructive",
+              delta.positive ? "bg-success-soft text-success-foreground" : "bg-destructive-soft text-destructive-text",
             )}
           >
             {delta.positive ? <ArrowUpRight className="size-3" aria-hidden /> : <ArrowDownRight className="size-3" aria-hidden />}

@@ -94,11 +94,11 @@ export default function ConsultationsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList>
-            <TabsTrigger value="today">Today</TabsTrigger>
-            <TabsTrigger value="drafts">
+            <TabsTrigger standalone value="today">Today</TabsTrigger>
+            <TabsTrigger standalone value="drafts">
               Drafts {drafts ? <Badge tone="warning">{drafts}</Badge> : null}
             </TabsTrigger>
-            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger standalone value="all">All</TabsTrigger>
           </TabsList>
         </Tabs>
         <SearchInput value={query} onValueChange={setQuery} placeholder="Search patient or complaint…" className="sm:w-80" aria-label="Search consultations" />

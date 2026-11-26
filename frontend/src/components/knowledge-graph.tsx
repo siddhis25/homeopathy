@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { memo, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 import { cn } from "@/lib/utils";
 
 export type GraphNodeKind = "remedy" | "symptom" | "disease" | "entry" | "related";
@@ -47,12 +47,13 @@ export const KnowledgeGraph = memo(function KnowledgeGraph({ center, nodes, heig
     });
   }, [visible, cx, cy, H]);
 
+  const descId = useId();
   const kinds = [...new Set([center.kind, ...visible.map((n) => n.kind)])];
 
   return (
     <figure className={cn("m-0", className)} aria-label={`Relationship graph for ${center.label}`}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-labelledby="kg-desc">
-        <desc id="kg-desc">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role={onSelect ? "group" : "img"} aria-describedby={descId}>
+        <desc id={descId}>
           {center.label} is linked to {visible.map((n) => `${n.label} (${kindStyle[n.kind].label})`).join(", ")}.
         </desc>
         {placed.map((n, i) => (

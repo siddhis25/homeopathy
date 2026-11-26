@@ -51,7 +51,7 @@ export function PatientPanel({ patient, consultation, onPickPatient }: { patient
         </div>
       </div>
       {patient.allergies.length ? (
-        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-xs font-medium text-destructive" role="note">
+        <p className="mt-3 flex items-center gap-1.5 rounded-lg bg-destructive-soft px-2.5 py-1.5 text-xs font-medium text-destructive-text" role="note">
           <TriangleAlert className="size-3.5 shrink-0" aria-hidden /> Allergic to {patient.allergies.join(", ")}
         </p>
       ) : null}

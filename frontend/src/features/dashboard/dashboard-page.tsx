@@ -346,11 +346,11 @@ export default function DashboardPage() {
             action={
               <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)}>
                 <TabsList aria-label="Filter activity">
-                  <TabsTrigger value="all">All</TabsTrigger>
-                  <TabsTrigger value="consultation">Visits</TabsTrigger>
-                  <TabsTrigger value="prescription">Rx</TabsTrigger>
-                  <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
-                  <TabsTrigger value="followup">Follow-ups</TabsTrigger>
+                  <TabsTrigger standalone value="all">All</TabsTrigger>
+                  <TabsTrigger standalone value="consultation">Visits</TabsTrigger>
+                  <TabsTrigger standalone value="prescription">Rx</TabsTrigger>
+                  <TabsTrigger standalone value="knowledge">Knowledge</TabsTrigger>
+                  <TabsTrigger standalone value="followup">Follow-ups</TabsTrigger>
                 </TabsList>
               </Tabs>
             }

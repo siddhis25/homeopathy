@@ -82,7 +82,7 @@ export default function PrescriptionsPage() {
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList>
             {(["active", "draft", "completed", "cancelled", "all"] as const).map((s) => (
-              <TabsTrigger key={s} value={s} className="capitalize">
+              <TabsTrigger standalone key={s} value={s} className="capitalize">
                 {s} {s !== "all" && counts[s] ? <Badge>{counts[s]}</Badge> : null}
               </TabsTrigger>
             ))}

@@ -179,7 +179,7 @@ function PrescriptionBuilder() {
               <Field label="Date" htmlFor="rx-date">
                 <Input id="rx-date" type="date" value={draft.date.slice(0, 10)} onChange={(e) => set({ date: new Date(e.target.value).toISOString() })} />
               </Field>
-              {allergyWarning ? <p className="rounded-lg bg-destructive-soft px-3 py-2 text-xs font-medium text-destructive sm:col-span-2">{allergyWarning}</p> : null}
+              {allergyWarning ? <p className="rounded-lg bg-destructive-soft px-3 py-2 text-xs font-medium text-destructive-text sm:col-span-2">{allergyWarning}</p> : null}
             </CardContent>
           </Card>
 

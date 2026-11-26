@@ -46,7 +46,7 @@ export const PrescriptionSheet = forwardRef<HTMLDivElement, Props>(({ rx, patien
         <span className="font-medium">{formatDate(rx.date)}</span>
       </p>
       <p className="text-slate-600">{patient?.phone}</p>
-      <p className="text-right font-mono text-[10px] text-slate-400">Rx #{rx.id.slice(-8).toUpperCase()}</p>
+      <p className="text-right font-mono text-[10px] text-slate-500">Rx #{rx.id.slice(-8).toUpperCase()}</p>
     </section>
 
     {patient?.allergies.length ? <p className="mt-2 text-[11px] font-semibold text-red-700">Allergies: {patient.allergies.join(", ")}</p> : null}
@@ -67,7 +67,7 @@ export const PrescriptionSheet = forwardRef<HTMLDivElement, Props>(({ rx, patien
       <tbody>
         {rx.items.length === 0 ? (
           <tr>
-            <td colSpan={5} className="py-6 text-center text-slate-400">
+            <td colSpan={5} className="py-6 text-center text-slate-500">
               Add medicines to see them here
             </td>
           </tr>
@@ -109,7 +109,7 @@ export const PrescriptionSheet = forwardRef<HTMLDivElement, Props>(({ rx, patien
     ) : null}
 
     <footer className="mt-10 flex items-end justify-between">
-      <p className="max-w-[60%] text-[10px] text-slate-400">Keep medicines away from strong odours, sunlight and moisture. Take on a clean tongue, 15 minutes away from food.</p>
+      <p className="max-w-[60%] text-[10px] text-slate-500">Keep medicines away from strong odours, sunlight and moisture. Take on a clean tongue, 15 minutes away from food.</p>
       <div className="text-center">
         <div className="h-8 w-40 border-b border-slate-400" />
         <p className="mt-1 text-[11px] text-slate-600">{doctor.name}</p>

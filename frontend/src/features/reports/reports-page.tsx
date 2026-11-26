@@ -35,7 +35,7 @@ function ReportTable({ title, description, headers, rows, filename }: { title: s
         }
       />
       {rows.length ? (
-        <div className="max-h-96 overflow-y-auto print:max-h-none">
+        <div className="max-h-96 overflow-y-auto focus-visible:ring-inset print:max-h-none" tabIndex={0} role="region" aria-label={`${title} table`}>
           <Table>
             <TableHeader>
               <tr>

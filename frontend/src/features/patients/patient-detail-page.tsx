@@ -155,7 +155,7 @@ export default function PatientDetailPage() {
                 {ageFrom(patient.dob)} years · {patient.gender} · Born {formatDate(patient.dob)} · Patient since {formatDate(patient.createdAt)}
               </p>
               {patient.allergies.length ? (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-destructive-soft px-2 py-1 text-xs font-medium text-destructive">
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-destructive-soft px-2 py-1 text-xs font-medium text-destructive-text">
                   <TriangleAlert className="size-3.5" aria-hidden /> Allergies: {patient.allergies.join(", ")}
                 </p>
               ) : null}
@@ -369,7 +369,7 @@ export default function PatientDetailPage() {
       </Tabs>
 
       <div className="flex justify-end">
-        <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive-soft hover:text-destructive" onClick={() => setConfirmArchive(true)}>
+        <Button variant="ghost" size="sm" className="text-destructive-text hover:bg-destructive-soft hover:text-destructive-text" onClick={() => setConfirmArchive(true)}>
           <UserX /> {patient.status === "active" ? "Mark inactive" : "Reactivate"}
         </Button>
       </div>

@@ -32,7 +32,7 @@ export function EmptyState({ title, description, icon: Icon = Inbox, action, cla
 export function ErrorState({ title = "Something went wrong", description, action, className }: Partial<StateProps>) {
   return (
     <div role="alert" className={cn("flex flex-col items-center gap-3 rounded-2xl border border-destructive/20 bg-destructive-soft px-6 py-10 text-center", className)}>
-      <span className="flex size-11 items-center justify-center rounded-xl bg-surface text-destructive shadow-sm">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-surface text-destructive-text shadow-sm">
         <AlertTriangle className="size-5" aria-hidden />
       </span>
       <div className="space-y-1">

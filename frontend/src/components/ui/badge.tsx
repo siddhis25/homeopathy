@@ -12,7 +12,7 @@ export const badgeVariants = cva(
         secondary: "border-transparent bg-secondary-soft text-secondary dark:text-secondary",
         success: "border-transparent bg-success-soft text-success-foreground",
         warning: "border-transparent bg-warning-soft text-warning-foreground",
-        destructive: "border-transparent bg-destructive-soft text-destructive",
+        destructive: "border-transparent bg-destructive-soft text-destructive-text",
         outline: "border-border bg-transparent text-muted-foreground",
       },
     },

@@ -45,7 +45,7 @@ export const toast = {
 const icons = { success: CheckCircle2, error: AlertCircle, info: Info, warning: TriangleAlert };
 const tones = {
   success: "text-success",
-  error: "text-destructive",
+  error: "text-destructive-text",
   info: "text-secondary",
   warning: "text-warning",
 };

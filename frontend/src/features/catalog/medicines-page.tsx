@@ -69,7 +69,7 @@ function RemedyDetail({ remedy }: { remedy: Remedy }) {
           <p className="mt-1 text-sm">{remedy.better.join(", ") || "—"}</p>
         </div>
         <div className="rounded-xl border border-destructive/20 bg-destructive-soft p-3">
-          <p className="flex items-center gap-1 text-xs font-semibold text-destructive">
+          <p className="flex items-center gap-1 text-xs font-semibold text-destructive-text">
             <ArrowDownRight className="size-3.5" aria-hidden /> Worse
           </p>
           <p className="mt-1 text-sm">{remedy.worse.join(", ") || "—"}</p>
@@ -305,9 +305,9 @@ export default function MedicinesPage() {
         <SearchInput value={query} onValueChange={setQuery} placeholder="Search name, keynote or tag…" className="sm:w-96" aria-label="Search medicines" />
         <Tabs value={kingdom} onValueChange={(v) => setKingdom(v as typeof kingdom)}>
           <TabsList>
-            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger standalone value="all">All</TabsTrigger>
             {KINGDOMS.slice(0, 3).map((k) => (
-              <TabsTrigger key={k} value={k} className="capitalize">
+              <TabsTrigger standalone key={k} value={k} className="capitalize">
                 {k}
               </TabsTrigger>
             ))}
